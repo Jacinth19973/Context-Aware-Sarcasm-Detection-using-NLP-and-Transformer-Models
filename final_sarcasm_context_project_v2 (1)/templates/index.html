@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sarcasm Detection System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="main">
+
+    <div class="left">
+        <h1>Sarcasm Detection System</h1>
+        <p class="subtitle">
+            Context-aware sarcasm classification using NLP and Machine Learning.
+        </p>
+
+        <div class="sample-box">
+            <h3>Sample Word Hints</h3>
+
+            <div class="sample-grid">
+                <div>
+                    <h4>Sarcastic Tone Words</h4>
+                    <span>wow</span>
+                    <span>amazing</span>
+                    <span>great</span>
+                    <span>perfect</span>
+                    <span>fantastic</span>
+                    <span>wonderful</span>
+                </div>
+
+                <div>
+                    <h4>Normal Words</h4>
+                    <span>good</span>
+                    <span>happy</span>
+                    <span>safe</span>
+                    <span>helpful</span>
+                    <span>clear</span>
+                    <span>useful</span>
+                </div>
+            </div>
+        </div>
+
+        <form id="sarcasmForm">
+            <label>Context Text</label>
+            <textarea name="context" placeholder="Example: The bus came 2 hours late..."></textarea>
+
+            <label>Target Sentence</label>
+            <textarea name="target" placeholder="Example: Wow, the government bus is amazing..." required></textarea>
+
+            <button type="submit">Detect Sarcasm</button>
+        </form>
+    </div>
+
+    <div class="right">
+        <div class="card">
+            <h2>Prediction Result</h2>
+
+            <div id="resultBox" class="empty">
+                Enter text and click Detect Sarcasm.
+            </div>
+
+            <div class="bars">
+                <p>Sarcastic Probability</p>
+                <div class="bar">
+                    <div id="sarBar" class="fill"></div>
+                </div>
+                <span id="sarValue">0%</span>
+
+                <p>Not Sarcastic Probability</p>
+                <div class="bar">
+                    <div id="notSarBar" class="fill"></div>
+                </div>
+                <span id="notSarValue">0%</span>
+            </div>
+        </div>
+
+        <div class="metrics">
+            <h3>Model Performance</h3>
+            <p>Accuracy: {{ metrics.get("accuracy", "Not trained") }}</p>
+            <p>Precision: {{ metrics.get("precision", "Not trained") }}</p>
+            <p>Recall: {{ metrics.get("recall", "Not trained") }}</p>
+            <p>F1 Score: {{ metrics.get("f1_score", "Not trained") }}</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.getElementById("sarcasmForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const resultBox = document.getElementById("resultBox");
+
+    resultBox.innerHTML = "Checking...";
+    resultBox.className = "checking";
+
+    const response = await fetch("/predict", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+        resultBox.innerHTML = data.error;
+        resultBox.className = "error";
+        return;
+    }
+
+    resultBox.innerHTML = `
+        <h2>${data.prediction}</h2>
+        <p>Confidence: ${data.confidence}%</p>
+    `;
+
+    resultBox.className = data.label === 1 ? "sarcastic" : "not-sarcastic";
+
+    document.getElementById("sarBar").style.width = data.sarcastic_probability + "%";
+    document.getElementById("notSarBar").style.width = data.not_sarcastic_probability + "%";
+
+    document.getElementById("sarValue").innerText = data.sarcastic_probability + "%";
+    document.getElementById("notSarValue").innerText = data.not_sarcastic_probability + "%";
+});
+</script>
+
+</body>
+</html>
